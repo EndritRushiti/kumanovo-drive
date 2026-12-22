@@ -1,6 +1,6 @@
 // Runs in the visitor's browser between the page and the website. It adds the two headers a multi-threaded game needs,
 // which GitHub Pages cannot send, and keeps downloaded pieces so the next start is quick.
-const CACHE = 'balkan-1840f7362005';
+const CACHE = 'balkan-63b8175fb829';
 
 addEventListener('install', () => skipWaiting());
 addEventListener('activate', event => event.waitUntil((async () => {

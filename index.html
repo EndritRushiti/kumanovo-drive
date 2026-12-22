@@ -16,6 +16,8 @@ p { margin: 0; opacity: .8; max-width: 34em; line-height: 1.4; font-size: 15px; 
 button { font: 600 20px system-ui, sans-serif; color: #fff; background: #c62822; border: 0; border-radius: 14px; padding: 15px 54px; }
 #bar { width: min(420px, 74vw); height: 8px; border-radius: 4px; background: #ffffff22; overflow: hidden; display: none; }
 #bar div { height: 100%; width: 0; background: #4db8ff; }
+#spin { width: 46px; height: 46px; border-radius: 50%; border: 4px solid #ffffff22; border-top-color: #4db8ff; animation: spin 1s linear infinite; display: none; will-change: transform; }
+@keyframes spin { to { transform: rotate(360deg); } }
 #turn { position: fixed; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center; background: #0d1115ee; font-size: 21px; text-align: center; }
 small { opacity: .55; font-size: 11px; max-width: 60em; }
 </style>
@@ -29,14 +31,15 @@ small { opacity: .55; font-size: 11px; max-width: 60em; }
 	<h1>Balkan Open World</h1>
 	<p id="text">Drive through Kumanovo and its villages. The first start downloads about __MEGABYTES__ MB, and more of the map as you drive, so Wi-Fi is best.</p>
 	<button id="start">Start</button>
+	<div id="spin"></div>
 	<div id="bar"><div></div></div>
 	<small>© OpenStreetMap contributors, Overture Maps Foundation · Copernicus DEM © DLR/Airbus, EU and ESA · Contains modified Copernicus Sentinel data 2026 · Microsoft · ESA WorldCover · Meta/WRI · GHSL · <a href="credits.txt" style="color:inherit">all credits and licences</a></small>
 </div>
 <div id="turn">Turn your phone sideways ↻</div>
 <script src="index.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":44745808,"index.wasm":31796946},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const FILES = {"index.wasm": {"parts": ["index.wasm.0.bin"], "size": 31796946, "bytes": 9542097, "gzip": true}, "index.pck": {"parts": ["index.pck.0.bin", "index.pck.1.bin"], "size": 44745808, "bytes": 44745808, "gzip": false}, "computer.pck": {"parts": ["computer.pck.0.bin", "computer.pck.1.bin"], "size": 44745808, "bytes": 44745808, "gzip": false}};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":44747088,"index.wasm":31796946},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const FILES = {"index.wasm": {"parts": ["index.wasm.0.bin"], "size": 31796946, "bytes": 9542097, "gzip": true}, "index.pck": {"parts": ["index.pck.0.bin", "index.pck.1.bin"], "size": 44747088, "bytes": 44747088, "gzip": false}, "computer.pck": {"parts": ["computer.pck.0.bin", "computer.pck.1.bin"], "size": 44747088, "bytes": 44747088, "gzip": false}};
 const $ = id => document.getElementById(id);
 const phoneTextures = (() => {
 	const gl = document.createElement('canvas').getContext('webgl2');
@@ -45,10 +48,69 @@ const phoneTextures = (() => {
 const PACK = phoneTextures ? 'index.pck' : 'computer.pck';
 const needed = FILES['index.wasm'].bytes + FILES[PACK].bytes;
 $('text').textContent = $('text').textContent.replace('__MEGABYTES__', Math.round(needed / 1e6 + 20));
-let started = false, loaded = 0;
+let started = false, loaded = 0, warmed = 1, streets = 0;
 
 function say(message) { $('text').textContent = message; }
-function progress() { $('bar').firstElementChild.style.width = Math.min(100, loaded / needed * 100) + '%'; }
+function progress() {
+	const share = 0.45 * Math.min(1, loaded / needed) + 0.25 * warmed + 0.3 * streets;
+	$('bar').firstElementChild.style.width = Math.round(share * 100) + '%';
+}
+
+// The game calls this while it loads the streets around the car; 1 means ready to drive.
+window.gameLoading = done => {
+	const cover = $('cover');
+	if (!cover) return;
+	streets = done;
+	progress();
+	if (done >= 1) cover.remove();
+	else say('Loading the streets…');
+};
+
+// Chrome on Windows needs over a minute to prepare the surfaces one by one, as the game asks for them. Preparing them
+// all at once first takes a fraction of that; the browser then remembers them. Phones do this quickly by themselves.
+const EXTENSIONS = ["ANGLE_instanced_arrays", "EXT_blend_minmax", "EXT_clip_control", "EXT_color_buffer_float", "EXT_color_buffer_half_float", "EXT_conservative_depth", "EXT_depth_clamp", "EXT_disjoint_timer_query", "EXT_disjoint_timer_query_webgl2", "EXT_float_blend", "EXT_frag_depth", "EXT_polygon_offset_clamp", "EXT_sRGB", "EXT_shader_texture_lod", "EXT_texture_compression_bptc", "EXT_texture_compression_rgtc", "EXT_texture_filter_anisotropic", "EXT_texture_norm16", "KHR_parallel_shader_compile", "NV_shader_noperspective_interpolation", "OCULUS_multiview", "OES_element_index_uint", "OES_fbo_render_mipmap", "OES_standard_derivatives", "OES_texture_float", "OES_texture_float_linear", "OES_texture_half_float", "OES_texture_half_float_linear", "OES_vertex_array_object", "OVR_multiview2", "WEBGL_blend_func_extended", "WEBGL_clip_cull_distance", "WEBGL_color_buffer_float", "WEBGL_compressed_texture_astc", "WEBGL_compressed_texture_etc", "WEBGL_compressed_texture_etc1", "WEBGL_compressed_texture_s3tc", "WEBGL_compressed_texture_s3tc_srgb", "WEBGL_depth_texture", "WEBGL_draw_buffers", "WEBGL_draw_instanced_base_vertex_base_instance", "WEBGL_multi_draw", "WEBGL_multi_draw_instanced_base_vertex_base_instance", "WEBGL_polygon_mode"];
+async function warmUp() {
+	if (!navigator.userAgent.includes('Windows') || !navigator.userAgent.includes('Chrome')) return;
+	warmed = 0;
+	try {
+		const answer = await plainFetch('surfaces.bin');
+		if (!answer.ok) return;
+		const {lines, texts, programs} = await new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).json();
+		const gl = document.createElement('canvas').getContext('webgl2', {alpha: false, antialias: false});
+		// The browser only reuses a program when the same extensions are on, so this list comes from index.js.
+		for (const name of gl ? gl.getSupportedExtensions() : []) if (EXTENSIONS.includes(name)) gl.getExtension(name);
+		const parallel = gl && gl.getExtension('KHR_parallel_shader_compile');
+		if (!parallel) return;
+		const full = texts.map(t => t.map(i => lines[i]).join('\n'));
+		let open = programs.map(([vertex, fragment, places, feedback]) => {
+			const program = gl.createProgram();
+			for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+				const shader = gl.createShader(type);
+				gl.shaderSource(shader, full[text]);
+				gl.compileShader(shader);
+				gl.attachShader(program, shader);
+			}
+			places.forEach(([place, name]) => gl.bindAttribLocation(program, place, name));
+			if (feedback) gl.transformFeedbackVaryings(program, feedback[0], feedback[1]);
+			gl.linkProgram(program);
+			return program;
+		});
+		const until = performance.now() + 60000;
+		while (open.length && performance.now() < until) {
+			await new Promise(r => setTimeout(r, 100));
+			// Asking for the result is what makes the browser keep the program for the game.
+			open = open.filter(p => !gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR) || void gl.getProgramParameter(p, gl.LINK_STATUS));
+			warmed = 1 - open.length / programs.length;
+			progress();
+		}
+		gl.getExtension('WEBGL_lose_context')?.loseContext();
+	} catch (e) {
+		console.warn('Surfaces were not prepared: ' + e.message);
+	} finally {
+		warmed = 1;
+		progress();
+	}
+}
 
 // The large files are stored in pieces, the program compressed as well; Godot asks for them by their usual names.
 const plainFetch = window.fetch.bind(window);
@@ -108,7 +170,7 @@ $('start').onclick = async () => {
 	await ready;
 	started = true;
 	$('start').style.display = 'none';
-	$('bar').style.display = 'block';
+	$('bar').style.display = $('spin').style.display = 'block';
 	say('Loading the game…');
 	if (matchMedia('(pointer: coarse)').matches) {
 		try {
@@ -121,8 +183,10 @@ $('start').onclick = async () => {
 	if (missing.length) return say('This browser cannot run the game: ' + missing.join('; '));
 	try {
 		const engine = new Engine({...CONFIG, mainPack: PACK, fileSizes: {[PACK]: FILES[PACK].size, 'index.wasm': FILES['index.wasm'].size}});
-		await engine.startGame({onProgress() {}});
-		$('cover').remove();
+		await Promise.all([engine.init(CONFIG.executable), engine.preloadFile(PACK, PACK), warmUp()]);
+		say('Starting the engine…');
+		await new Promise(r => setTimeout(r, 60));
+		await engine.start({args: ['--main-pack', PACK, ...CONFIG.args]});
 	} catch (error) {
 		console.error(error);
 		say('The game could not start: ' + (error.message || error));

@@ -1,6 +1,6 @@
 // Runs in the visitor's browser between the page and the website. It adds the two headers a multi-threaded game needs,
 // which GitHub Pages cannot send, and keeps downloaded pieces so the next start is quick.
-const CACHE = 'balkan-b4d54a4bdfd0';
+const CACHE = 'balkan-1840f7362005';
 
 addEventListener('install', () => skipWaiting());
 addEventListener('activate', event => event.waitUntil((async () => {
@@ -20,6 +20,8 @@ async function answer(request) {
 		caches.open(CACHE).then(cache => cache.put(request.url, copy)).catch(() => {});  // a full phone simply keeps nothing
 	}
 	const headers = new Headers(reply.headers);
+	headers.delete('Content-Encoding');  // the browser has unpacked it already
+	headers.delete('Content-Length');
 	headers.set('Cross-Origin-Opener-Policy', 'same-origin');
 	headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
 	headers.set('Cross-Origin-Resource-Policy', 'same-origin');

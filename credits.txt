@@ -1,0 +1,65 @@
+# Data, software and licences
+
+Rule: nothing enters the project unless its licence allows commercial distribution and it is listed here.
+This is a working summary, not legal advice. Have the ODbL section checked by a lawyer before selling the game.
+
+## Geographic data
+
+| Source | Used for | Licence | Obligation |
+|---|---|---|---|
+| [OpenStreetMap](https://www.openstreetmap.org/copyright), via [Geofabrik](https://download.geofabrik.de/) | Roads, buildings, rivers, land use, places | ODbL 1.0 | Show "© OpenStreetMap contributors"; share-alike for derived databases |
+| [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/) | Terrain height | Copernicus free licence, commercial use allowed | Show the notice below |
+| [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) | Buildings missing from OSM | CDLA Permissive 2.0 | Include the licence text if the data is shared |
+| [Overture Maps](https://docs.overturemaps.org/attribution/) transportation, release 2026-12-16.0, TomTom part only | 43 streets missing from OSM | ODbL 1.0 | Show "© OpenStreetMap contributors, Overture Maps Foundation"; credit TomTom |
+| [Microsoft RoadDetections](https://github.com/microsoft/RoadDetections), 2025-04-28 | 122 streets missing from OSM | ODbL 1.0 | Credit Microsoft; share-alike for derived databases |
+| [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/), scene `S2B_34TEM_20260530_0_L2A` | Ground and large-roof colours | Copernicus Sentinel licence, commercial use allowed | Show "Contains modified Copernicus Sentinel data 2026" |
+| [ESA WorldCover 2021](https://esa-worldcover.org/) | Land cover | CC-BY 4.0 | "© ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium" |
+| [Global canopy height, Meta and WRI](https://registry.opendata.aws/dataforgood-fb-forests/) | Tree positions and heights | CC-BY 4.0 | Credit Meta and World Resources Institute |
+| [GHSL GHS-BUILT-H R2023A](https://human-settlement.emergency.copernicus.eu/), European Commission JRC | Average building height per 100 m | Free reuse with attribution | Credit the European Commission, Joint Research Centre |
+
+Reference photos: the landmarks in `data/landmarks/kumanovo.json` were modelled by looking at photos from Wikimedia Commons
+(CC BY-SA 4.0; file names are listed per building); for Skopje, `data/landmarks/skopje.json` lists every photo and its licence under `reference_photos`: CC BY, CC BY-SA, FAL, CC0 or public domain). The photos themselves are not in the game or the repository, and no
+texture is made from them. If a photo is ever used as a texture, its share-alike terms apply to that texture.
+
+The street survey in `data/streets/kumanovo.json` was made the same way, by looking at street-level photos on
+[Panoramax](https://panoramax.xyz) (user borovac, 2024, CC BY-SA 4.0). Google Maps, Street View and Earth were not used: their
+terms forbid making data or models from them.
+
+Checked and rejected: GlobalBuildingAtlas building heights (CC BY-NC, no commercial use). Used only to check the map, not in the
+game: public GPS tracks from OpenStreetMap.
+
+Copernicus notice: "Produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH
+2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."
+
+### What ODbL means for a commercial game
+
+- The game can be sold, and its code, vehicles, art and audio can stay closed.
+- Map data derived from OSM (including our merge with Microsoft footprints) is best treated as a derived database. If the
+  game is distributed, that map data must be offered to others under ODbL. Do not plan on keeping the map data exclusive.
+- The credit must be visible in the game. It is at the bottom of the driving view; it later belongs in the credits and map screens too.
+
+## Software
+
+| Component | Licence | Shipped with the game |
+|---|---|---|
+| Godot Engine 4.8 (includes Jolt Physics) | MIT | Yes: include Godot's licence texts |
+| NumPy, SciPy, Shapely (GEOS: LGPL), Rasterio, osmium | BSD | No, build tools only |
+| pyproj, pytest | MIT | No, build tools only |
+| Pillow | MIT-CMU | No, build tools only |
+
+## Art and audio
+
+| Asset | Source | Licence |
+|---|---|---|
+| Surface textures (`asphalt_04`, `concrete_pavers`, `clay_roof_tiles_02`, `painted_plaster_wall`, `brick_wall_006`, `concrete_wall_006`, `leafy_grass`, `farm_soil`, `gravel_floor_02`, `bark_brown_02`, `asphalt_02`, `rough_plaster_broken`, `grey_plaster_02`, `concrete_pavers_02`) | [Poly Haven](https://polyhaven.com) | CC0 |
+| Sky `kloofendal_43d_clear_puresky` | [Poly Haven](https://polyhaven.com) | CC0 |
+| Leaves and grass (`LeafSet019`, `LeafSet022`, `LeafSet024`, `Foliage001`), rearranged | [ambientCG](https://ambientcg.com) | CC0 |
+| Car | "Car Concept" by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, from [glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/): the credit must appear in the game |
+| Parked cars (6 of the 10 models; paint, glass and plates replaced, sizes adjusted) | ["Generic passenger car pack"](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5) by [Comrade1280](https://sketchfab.com/comrade1280) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/): the credit must appear in the game |
+
+Changes to the car: Khronos logos removed (they are trademarks and not covered by the licence), paint, trim and glass replaced.
+**To do before release:** a credits screen naming the authors of the car and of the parked cars. Trees, lamps, street furniture, shaders and the interface were made for this
+project. There is no audio yet.
+
+Shop names on facades come from OpenStreetMap and include real businesses and chains, shown as plain text without logos.
+**To decide before release:** keep them, or replace business names with invented ones.

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Balkan Open World: Kumanovo</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1115; color: #eef2f5; font-family: system-ui, sans-serif; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+#canvas { display: block; position: fixed; inset: 0; outline: none; touch-action: none; }
+#cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 20px; box-sizing: border-box; background: radial-gradient(circle at 50% 30%, #26323c, #0d1115 75%); z-index: 2; }
+h1 { margin: 0; font-size: clamp(24px, 6vmin, 44px); }
+p { margin: 0; opacity: .8; max-width: 34em; line-height: 1.4; font-size: 15px; }
+button { font: 600 20px system-ui, sans-serif; color: #fff; background: #c62822; border: 0; border-radius: 14px; padding: 15px 54px; }
+#bar { width: min(420px, 74vw); height: 8px; border-radius: 4px; background: #ffffff22; overflow: hidden; display: none; }
+#bar div { height: 100%; width: 0; background: #4db8ff; }
+#turn { position: fixed; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center; background: #0d1115ee; font-size: 21px; text-align: center; }
+small { opacity: .55; font-size: 11px; max-width: 60em; }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="cover">
+	<h1>Balkan Open World</h1>
+	<p id="text">Drive through Kumanovo and its villages. The first start downloads about __MEGABYTES__ MB, and more of the map as you drive, so Wi-Fi is best.</p>
+	<button id="start">Start</button>
+	<div id="bar"><div></div></div>
+	<small>© OpenStreetMap contributors, Overture Maps Foundation · Copernicus DEM © DLR/Airbus, EU and ESA · Contains modified Copernicus Sentinel data 2026 · Microsoft · ESA WorldCover · Meta/WRI · GHSL · <a href="credits.txt" style="color:inherit">all credits and licences</a></small>
+</div>
+<div id="turn">Turn your phone sideways ↻</div>
+<script src="index.js"></script>
+<script>
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":44745776,"index.wasm":31796946},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const FILES = {"index.wasm": {"parts": ["index.wasm.0.bin"], "size": 31796946, "bytes": 9542097, "gzip": true}, "index.pck": {"parts": ["index.pck.0.bin", "index.pck.1.bin"], "size": 44745776, "bytes": 44745776, "gzip": false}, "computer.pck": {"parts": ["computer.pck.0.bin", "computer.pck.1.bin"], "size": 44745776, "bytes": 44745776, "gzip": false}};
+const $ = id => document.getElementById(id);
+const phoneTextures = (() => {
+	const gl = document.createElement('canvas').getContext('webgl2');
+	return !!gl && !!gl.getExtension('WEBGL_compressed_texture_etc');
+})();
+const PACK = phoneTextures ? 'index.pck' : 'computer.pck';
+const needed = FILES['index.wasm'].bytes + FILES[PACK].bytes;
+$('text').textContent = $('text').textContent.replace('__MEGABYTES__', Math.round(needed / 1e6 + 20));
+let started = false, loaded = 0;
+
+function say(message) { $('text').textContent = message; }
+function progress() { $('bar').firstElementChild.style.width = Math.min(100, loaded / needed * 100) + '%'; }
+
+// The large files are stored in pieces, the program compressed as well; Godot asks for them by their usual names.
+const plainFetch = window.fetch.bind(window);
+window.fetch = (request, options) => {
+	const url = typeof request === 'string' ? request : request.url;
+	const name = Object.keys(FILES).find(n => url.split('?')[0].endsWith(n));
+	if (!name) return plainFetch(request, options);
+	const file = FILES[name];
+	const pieces = [...file.parts];
+	let reader = null;
+	let body = new ReadableStream({
+		async pull(controller) {
+			for (;;) {
+				if (!reader) {
+					if (!pieces.length) return controller.close();
+					const answer = await plainFetch(pieces.shift());
+					if (!answer.ok) throw new Error('Download failed: ' + answer.status);
+					reader = answer.body.getReader();
+				}
+				const {done, value} = await reader.read();
+				if (!done) {
+					loaded += value.length;
+					progress();
+					return controller.enqueue(value);
+				}
+				reader = null;
+			}
+		}
+	});
+	if (file.gzip) body = body.pipeThrough(new DecompressionStream('gzip'));
+	return Promise.resolve(new Response(body, {status: 200, headers: {'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream'}}));
+};
+
+function checkTurn() {
+	$('turn').style.display = started && matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth ? 'flex' : 'none';
+}
+addEventListener('resize', checkTurn);
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+// Hosts like GitHub Pages cannot send the headers threads need; sw.js adds them once it has taken over the page.
+const ready = (async () => {
+	if (!('serviceWorker' in navigator)) return;
+	try {
+		await navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'});
+		await navigator.serviceWorker.ready;
+		if (!crossOriginIsolated && !sessionStorage.getItem('reloaded')) {
+			sessionStorage.setItem('reloaded', '1');
+			location.reload();
+			await new Promise(() => {});
+		}
+		if (crossOriginIsolated) sessionStorage.removeItem('reloaded');
+	} catch (e) { console.warn('No service worker: ' + e.message); }
+})();
+
+$('start').onclick = async () => {
+	await ready;
+	started = true;
+	$('start').style.display = 'none';
+	$('bar').style.display = 'block';
+	say('Loading the game…');
+	if (matchMedia('(pointer: coarse)').matches) {
+		try {
+			await document.documentElement.requestFullscreen({navigationUI: 'hide'});
+			await screen.orientation.lock('landscape');
+		} catch (e) { /* iPhones do not offer this */ }
+	}
+	checkTurn();
+	const missing = Engine.getMissingFeatures({threads: GODOT_THREADS_ENABLED});
+	if (missing.length) return say('This browser cannot run the game: ' + missing.join('; '));
+	try {
+		const engine = new Engine({...CONFIG, mainPack: PACK, fileSizes: {[PACK]: FILES[PACK].size, 'index.wasm': FILES['index.wasm'].size}});
+		await engine.startGame({onProgress() {}});
+		$('cover').remove();
+	} catch (error) {
+		console.error(error);
+		say('The game could not start: ' + (error.message || error));
+	}
+};
+const GODOT_THREADS_ENABLED = true;
+</script>
+</body>
+</html>
+
